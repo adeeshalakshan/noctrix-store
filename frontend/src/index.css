@@ -1,0 +1,13 @@
+body { @apply bg-white text-neutral-900 antialiased; }
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&family=Inter:wght@800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Archivo Narrow", "Arial Narrow", Arial, sans-serif; /* headings, menu, buttons */
+  --font-brand: "Inter", "Helvetica Neue", Arial, sans-serif;       /* big NOCTRIX name */
+}
+
+@layer base {
+  body { @apply bg-white text-neutral-900 antialiased; }
+  p:not(.font-bold), input, textarea { font-family: Arial, Helvetica, sans-serif; }
+}
