@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import journey from '../assets/journey.jpg'
-import hero from '../assets/hero.jpg'
+import hero from '../assets/hero2.jpg'
 import built from '../assets/built.jpg'
 import { EMAIL } from '../data/store'
 
