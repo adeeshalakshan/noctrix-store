@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PRODUCTS, CATEGORIES, rs, BRAND } from '../data/store'
-import { FaChevronLeft, FaChevronRight, FaRegStar } from 'react-icons/fa6'
+import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6'
 import heroVideo from '../assets/hero.mp4'
 import journey from '../assets/journey.jpg'
 import built from '../assets/built.jpg'
+import xmark from '../assets/xmark.png'
 
 const TAGS = ['Not made for everyone', 'Made for the night', 'Wear your own way']
 
@@ -19,13 +20,13 @@ const coverFor = category => {
 }
 
 // The list is drawn twice, so the loop has no gap
-function TagLine() {
+function TagLine({ tags = TAGS, reverse }) {
   return (
-    <div className="overflow-hidden py-10 md:py-16" aria-label={TAGS.join(', ')}>
-      <div className="marquee flex" aria-hidden="true">
-        {[...TAGS, ...TAGS, ...TAGS, ...TAGS].map((tag, i) => (
+    <div className="overflow-hidden py-10 md:py-16" aria-label={tags.join(', ')}>
+      <div className="marquee flex" aria-hidden="true" style={{ animationDirection: reverse ? 'reverse' : 'normal' }}>
+        {[...tags, ...tags, ...tags, ...tags].map((tag, i) => (
           <span key={i} className="flex items-center gap-8 md:gap-16 pr-8 md:pr-16 whitespace-nowrap font-heading font-bold uppercase text-4xl md:text-8xl">
-            {tag}<FaRegStar />
+            {tag}<img src={xmark} alt="" className="h-[0.9em] w-auto" />
           </span>
         ))}
       </div>
@@ -111,7 +112,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="grid md:grid-cols-2 mt-12">
+      <TagLine tags={['Limited drops', 'Move different', 'After dark']} reverse />
+
+      <section className="grid md:grid-cols-2">
         {[journey, built].map((src, i) => (
           <Link key={i} to="/collections" className="block aspect-[4/5] overflow-hidden"><img src={src} alt={'Lookbook ' + (i + 1)} className="w-full h-full object-cover" /></Link>
         ))}

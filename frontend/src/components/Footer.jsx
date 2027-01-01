@@ -3,6 +3,7 @@ import { FaInstagram, FaYoutube, FaTiktok } from 'react-icons/fa6'
 import { PaymentIcon } from 'react-svg-credit-card-payment-icons'
 import { BRAND } from '../data/store'
 import wordmarkDark from '../assets/wordmark-dark.png'
+import { Link } from 'react-router-dom'
 
 const POLICIES = ['Terms', 'Shipping', 'Refund', 'Privacy']
 // Paste your page links between the quotes
@@ -25,7 +26,7 @@ export default function Footer() {
       </div>
 
       <div className="mt-24 md:mt-28 px-6 md:px-8 flex flex-col md:flex-row items-center md:justify-between gap-10">
-        <ul className="flex flex-col md:flex-row items-center gap-3 md:gap-4 text-2xl md:text-3xl font-bold uppercase">{POLICIES.map(x => <li key={x}>{x}</li>)}</ul>
+        <ul className="flex flex-col md:flex-row items-center gap-3 md:gap-4 text-2xl md:text-3xl font-bold uppercase">{POLICIES.map(x => <li key={x}><Link to={'/policy/' + x.toLowerCase()}>{x}</Link></li>)}</ul>
         <div className="flex gap-7 text-3xl">
           {SOCIAL.map(([name, Logo, url]) => url
             ? <a key={name} href={url} target="_blank" rel="noreferrer" aria-label={name}><Logo /></a>

@@ -20,6 +20,7 @@ function Detail({ p }) {
   const [size, setSize] = useState(p.sizes[0])
   const [qty, setQty] = useState(1)
   const [sticky, setSticky] = useState(false)
+  const [ratios, setRatios] = useState({}) // width / height of each photo, for the phone slider
   const button = useRef(null)
   const touchX = useRef(0)
   const move = step => setI((i + step + images.length) % images.length)
@@ -52,8 +53,18 @@ function Detail({ p }) {
       <section className="flex flex-col lg:grid lg:grid-cols-[1fr_1.3fr_1fr] 2xl:grid-cols-[1fr_1.8fr_1fr] lg:items-start lg:gap-x-8 lg:px-8 2xl:px-14 text-center">
         <div className="lg:col-start-2 lg:row-start-1">
           <div className="lg:hidden">
-            <img src={images[i]} alt={p.name} onTouchStart={e => (touchX.current = e.touches[0].clientX)} onTouchEnd={swipe}
-              className="w-full aspect-[4/5] object-contain mix-blend-multiply touch-pan-y" />
+              <div className="overflow-hidden transition-[height] duration-300 touch-pan-y" style={{ height: `min(calc(100vw / ${ratios[i] || 0.8}), 50vh)` }}
+              onTouchStart={e => (touchX.current = e.touches[0].clientX)} onTouchEnd={swipe}>
+              <div className="flex h-full transition-transform duration-300" style={{ transform: `translateX(-${i * 100}%)` }}>
+                {images.map((src, n) => (
+                  <img key={src} src={src} alt={p.name + ' photo ' + (n + 1)} className="w-full h-full shrink-0 object-contain mix-blend-multiply"
+                    onLoad={e => {
+                      const ratio = e.target.naturalWidth / e.target.naturalHeight
+                      setRatios(old => ({ ...old, [n]: ratio }))
+                    }} />
+                ))}
+              </div>
+            </div>
             {images.length > 1 && (
               <div className="flex justify-center items-center gap-6 py-4">
                 <button onClick={() => move(-1)} aria-label="Previous photo" className="text-3xl">←</button>

@@ -1,145 +1,95 @@
-
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { FcGoogle } from 'react-icons/fc'
+import Account from './Account'
+
+const KEY = 'noctrix-demo-user'
+const loadUser = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null } }
+
+// Step 2: six boxes for the code. One invisible input sits on top,
+// so typing, Backspace and paste work without extra code.
+function CodeStep({ email, onChange, onDone }) {
+  const [code, setCode] = useState('')
+  const [focus, setFocus] = useState(true)
+  const active = Math.min(code.length, 5)
+
+  return (
+    <section className="max-w-lg mx-auto px-5 py-16 md:py-24 min-h-[75vh]">
+      <h1 className="text-3xl font-bold">Enter code</h1>
+      <p className="mt-2 text-neutral-500 break-all">
+        For {email}
+        <button type="button" onClick={onChange} className="ml-4 text-black underline">Change</button>
+      </p>
+
+      <div className="relative grid grid-cols-6 gap-2 md:gap-3 mt-6">
+        {[0, 1, 2, 3, 4, 5].map(n => (
+          <div key={n} className={'h-16 md:h-20 grid place-items-center rounded-xl border text-2xl font-bold ' + (focus && n === active ? 'border-black border-2' : 'border-neutral-300')}>{code[n]}</div>
+        ))}
+        <input autoFocus value={code} onChange={e => {
+            const digits = e.target.value.replace(/\D/g, '').slice(0, 6)
+            setCode(digits)
+            if (digits.length === 6) onDone()
+          }}
+          onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+          inputMode="numeric" autoComplete="one-time-code" aria-label="6 digit code"
+          className="absolute inset-0 w-full h-full opacity-0" />
+      </div>
+
+      <p role="status" className="mt-4 text-center text-amber-700">
+        Demo: no email is sent. Type any 6 numbers.
+      </p>
+    </section>
+  )
+}
 
 export default function Profile() {
   const [email, setEmail] = useState('')
-  const [offers, setOffers] = useState(false)
-  const [message, setMessage] = useState('')
-
-  const handleGoogle = () => {
-    setMessage('Google authentication needs to be connected.')
+  const [note, setNote] = useState('')
+  const [step, setStep] = useState('email')
+  const [news, setNews] = useState(false)
+  const [user, setUser] = useState(loadUser)
+  const save = next => {
+    setUser(next)
+    try {
+      if (next) localStorage.setItem(KEY, JSON.stringify(next))
+      else localStorage.removeItem(KEY)
+    } catch { /* storage is blocked: keep it in memory */ }
   }
+  // Sign in needs the backend. Until then we only tell the visitor.
+  const soon = () => setNote('Google sign in is coming soon.')
 
-  const handleEmail = (e) => {
-    e.preventDefault()
-
-    if (!email) return
-
-    setMessage('Email authentication needs to be connected.')
-  }
+  if (user) return <Account user={user} onChange={save} onSignOut={() => { save(null); setStep('email') }} />
+  if (step === 'code') return <CodeStep email={email} onChange={() => setStep('email')} onDone={() => save({ email, news, addresses: [] })} />
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <section className="max-w-lg mx-auto px-5 py-16 md:py-24 min-h-[75vh]">
+      <h1 className="text-3xl font-bold">Sign in</h1>
+      <p className="mt-2 text-neutral-500">Sign in or create an account</p>
 
-      {/* Brand */}
-      <header className="pt-12 text-center">
-        <h1 className="text-2xl font-bold tracking-[0.18em]">
-          NOCTRIX
-        </h1>
-      </header>
+      <button type="button" onClick={soon} className="mt-6 w-full h-14 flex items-center justify-center gap-3 rounded-xl bg-black text-white text-lg font-semibold">
+        <span className="grid place-items-center w-7 h-7 rounded-full bg-white"><FcGoogle /></span>
+        Continue with Google
+      </button>
 
-      {/* Login Content */}
-      <section className="w-full max-w-[475px] mx-auto px-5
-        pt-40 sm:pt-48">
+      <div className="flex items-center gap-4 my-6 text-neutral-500 before:h-px before:flex-1 before:bg-neutral-200 after:h-px after:flex-1 after:bg-neutral-200">or</div>
 
-        <h2 className="text-[27px] font-semibold tracking-tight">
-          Sign in
-        </h2>
-
-        <p className="text-neutral-500 mt-1 mb-7 text-base">
-          Sign in or create an account
-        </p>
-
-        {/* Google Button */}
-        <button
-          type="button"
-          onClick={handleGoogle}
-          className="relative w-full h-[62px] rounded-[15px]
-          bg-[#5430e9] hover:bg-[#4524cf]
-          text-white font-semibold text-[17px]
-          flex items-center justify-center gap-3
-          transition-all duration-200"
-        >
-          <svg viewBox="0 0 48 48" className="w-5 h-5">
-            <path fill="#fff"
-              d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/>
-            <path fill="#fff"
-              d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/>
-            <path fill="#fff"
-              d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/>
-            <path fill="#fff"
-              d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A19.5 19.5 0 0 0 24 4 20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/>
-          </svg>
-
-          Continue with Google
-        </button>
-
-        {/* Divider */}
-        <div className="flex items-center gap-5 my-6">
-          <div className="flex-1 border-t border-neutral-200" />
-          <span className="text-neutral-500 text-sm">or</span>
-          <div className="flex-1 border-t border-neutral-200" />
+      <form onSubmit={e => { e.preventDefault(); setStep('code') }}>
+        <div className="flex items-center gap-2 rounded-xl border border-neutral-300 p-1.5 focus-within:border-black">
+          <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" aria-label="Email" className="flex-1 min-w-0 px-3 py-2 text-lg outline-none" />
+          <button aria-label="Continue" className="w-11 h-11 shrink-0 rounded-lg bg-black text-white text-xl">→</button>
         </div>
+        <label className="flex items-center gap-3 mt-4 cursor-pointer">
+          <input type="checkbox" checked={news} onChange={e => setNews(e.target.checked)} className="w-5 h-5 accent-black" />
+          Email me with news and offers
+        </label>
+      </form>
 
-        {/* Email Form */}
-        <form onSubmit={handleEmail}>
+      {note && <p role="status" className="mt-4 text-center text-amber-700">{note}</p>}
 
-          <div className="relative border border-neutral-300
-            rounded-[15px] h-[65px] px-4
-            focus-within:border-blue-500
-            focus-within:ring-[3px] focus-within:ring-blue-100
-            transition-all">
-
-            <label className="block text-sm text-neutral-500 pt-2">
-              Email
-            </label>
-
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="Enter your email"
-              className="w-full bg-transparent outline-none
-              text-[15px] pr-12"
-            />
-
-            <button
-              type="submit"
-              aria-label="Continue with email"
-              className="absolute right-2 top-2.5 w-[43px] h-[43px]
-              bg-[#07529f] hover:bg-[#064580]
-              rounded-[11px] text-white
-              flex items-center justify-center
-              transition"
-            >
-              <svg viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" strokeWidth="2"
-                className="w-6 h-6">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </button>
-          </div>
-
-          {/* Offers Checkbox */}
-          <label className="flex items-center gap-3 mt-5
-            text-[15px] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={offers}
-              onChange={e => setOffers(e.target.checked)}
-              className="w-[22px] h-[22px] accent-black"
-            />
-            Email me with news and offers
-          </label>
-
-          {message && (
-            <p className="text-sm text-neutral-500 mt-4">
-              {message}
-            </p>
-          )}
-
-        </form>
-
-        {/* Terms */}
-        <p className="text-center text-sm text-neutral-500 mt-8 pb-10">
-          By continuing, you agree to our{' '}
-          <a href="/terms" className="underline underline-offset-2">
-            Terms of service
-          </a>
-        </p>
-
-      </section>
-    </main>
+      <div className="flex justify-center gap-6 mt-10 text-sm underline underline-offset-4 text-neutral-500">
+        <Link to="/wishlist">Wishlist</Link>
+        <Link to="/contact">Help & Support</Link>
+      </div>
+    </section>
   )
 }
