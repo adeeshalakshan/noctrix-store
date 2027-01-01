@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { FaInstagram, FaYoutube, FaTiktok, FaCcVisa, FaCcMastercard, FaCcAmex } from 'react-icons/fa6'
+import { FaInstagram, FaYoutube, FaTiktok } from 'react-icons/fa6'
+import { PaymentIcon } from 'react-svg-credit-card-payment-icons'
 import { BRAND } from '../data/store'
+import wordmarkDark from '../assets/wordmark-dark.png'
 
 const POLICIES = ['Terms', 'Shipping', 'Refund', 'Privacy']
 // Paste your page links between the quotes
 const SOCIAL = [['Instagram', FaInstagram, ''], ['YouTube', FaYoutube, ''], ['TikTok', FaTiktok, '']]
-const CARDS = [['Visa', FaCcVisa], ['Mastercard', FaCcMastercard], ['American Express', FaCcAmex]]
+const CARDS = ['Visa', 'Mastercard', 'Amex']
 
 export default function Footer() {
   const [done, setDone] = useState(false)
@@ -32,11 +34,10 @@ export default function Footer() {
       </div>
 
       <div className="flex justify-center gap-5 mt-12 text-5xl">
-        {CARDS.map(([name, Logo]) => <Logo key={name} role="img" aria-label={name} />)}
+          {CARDS.map(type => <PaymentIcon key={type} type={type} format="flatRounded" width={48} />)}
       </div>
 
-      <p className="mt-10 text-center font-brand font-extrabold leading-none tracking-[-0.06em] whitespace-nowrap text-[21vw]">{BRAND}</p>
-      <p className="text-center text-sm mt-3">© {new Date().getFullYear()} {BRAND}</p>
+      <img src={wordmarkDark} alt={BRAND} className="block w-[92%] mx-auto mt-12" />      <p className="text-center text-sm mt-3">© {new Date().getFullYear()} {BRAND}</p>
     </footer>
   )
 }

@@ -4,6 +4,7 @@ import { PRODUCTS, rs, BRAND } from '../data/store'
 import hero from '../assets/hero.jpg'
 import journey from '../assets/journey.jpg'
 import built from '../assets/built.jpg'
+import heroVideo from '../assets/hero.mp4'
 
 function Arrival({ p }) {
   const images = p.images || [p.image]

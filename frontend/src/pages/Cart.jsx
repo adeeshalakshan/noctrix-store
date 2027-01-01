@@ -24,7 +24,7 @@ export default function Cart() {
                 <span>{qty}</span>
                 <button onClick={() => setQty(id, size, qty + 1)} aria-label="More" className="px-1">+</button>
               </div>
-              <button onClick={() => setQty(id, size, 0)} className="mt-3 underline underline-offset-4">Remove</button>
+              <button onClick={() => setQty(id, size, 0)} className="mt-3 underline underline-offset-4 text-red-600 hover:text-red-800">Remove</button>
             </div>
           </div>
         ))}
