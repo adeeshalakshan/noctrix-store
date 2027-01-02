@@ -13,12 +13,15 @@ const METHODS = [
 const field = 'w-full h-14 px-3 border border-neutral-300 rounded-xl bg-white outline-none focus:border-black'
 
 export default function Checkout() {
-  const { lines, count, subtotal } = useStore()
+  const { lines, count, subtotal, setQty } = useStore()
   const [summary, setSummary] = useState(true)
-  const [method, setMethod] = useState('card')
+  const [method, setMethod] = useState('cod')
   const [code, setCode] = useState('')
   const [applied, setApplied] = useState('')
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [order, setOrder] = useState(null)
 
   const discount = applied === COUPON.code ? subtotal * COUPON.rate : 0
   const total = subtotal - discount
@@ -27,7 +30,29 @@ export default function Checkout() {
     setApplied(value === COUPON.code ? value : '')
     setMessage(value === COUPON.code ? 'Discount applied.' : 'That code is not valid.')
   }
-  const [placed, setPlaced] = useState(false)
+
+  const placeOrder = async e => {
+    e.preventDefault()
+    setError('')
+    if (method === 'card') return setError('Card payment is coming soon. Choose another method.')
+    const customer = Object.fromEntries(new FormData(e.target))
+    setBusy(true)
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: lines.map(({ id, size, qty }) => ({ id, size, qty })), customer, method, coupon: applied }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data) return setError(data?.message || 'Orders cannot be sent right now.')
+      setOrder(data)
+      lines.forEach(l => setQty(l.id, l.size, 0)) // empty the cart
+    } catch {
+      setError('Orders cannot be sent right now.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-[45] bg-white overflow-y-auto">
@@ -36,7 +61,14 @@ export default function Checkout() {
         <Link to="/cart" aria-label="Back to cart"><Icon name="bag" className="w-7 h-7" /></Link>
       </header>
 
-      {!lines.length ? <p className="text-center py-16">Your cart is empty. <Link to="/shop" className="underline">Go to shop</Link></p> : (
+      {order ? (
+        <div role="status" className="max-w-xl mx-auto px-5 py-16 text-center">
+          <h1 className="text-3xl font-bold uppercase">Thank you!</h1>
+          <p className="mt-4">Your order <b>#{order.number}</b> is received.</p>
+          <p className="mt-2 text-xl font-bold">{rs(order.total)}</p>
+          <Link to="/shop" className="inline-block mt-8 underline">Continue shopping</Link>
+        </div>
+      ) : !lines.length ? <p className="text-center py-16">Your cart is empty. <Link to="/shop" className="underline">Go to shop</Link></p> : (
         <>
           <section className="bg-neutral-100 py-6">
             <div className="max-w-xl mx-auto px-5">
@@ -51,7 +83,7 @@ export default function Checkout() {
                         <img src={p.image} alt={p.name} className="w-20 h-20 object-contain bg-white border border-neutral-200 rounded-xl p-1" />
                         <span className="absolute -top-2 -right-2 bg-black text-white text-sm rounded-lg min-w-6 h-6 grid place-items-center">{qty}</span>
                       </div>
-                      <div className="flex-1"><p>{p.name}</p><p className="text-sm text-neutral-500">{size}</p></div>
+                      <div className="flex-1"><p>{p.name}</p><p className="text-sm text-neutral-500">{p.color} / {size}</p></div>
                       <p>{rs(p.price * qty)}</p>
                     </div>
                   ))}
@@ -70,26 +102,26 @@ export default function Checkout() {
             </div>
           </section>
 
-          <form onSubmit={e => { e.preventDefault(); setPlaced(true) }} className="max-w-xl mx-auto px-5 py-8 space-y-4">
+          <form onSubmit={placeOrder} className="max-w-xl mx-auto px-5 py-8 space-y-4">
             <div className="flex justify-between items-center"><h2 className="text-2xl font-bold">Contact</h2><Link to="/profile" className="underline">Sign in</Link></div>
-            <input required type="email" autoComplete="email" placeholder="Email" className={field} />
-            <input required type="tel" autoComplete="tel" pattern="[0-9+ ]{9,15}" placeholder="Mobile number" className={field} />
+            <input name="email" required type="email" autoComplete="email" placeholder="Email" className={field} />
+            <input name="phone" required type="tel" autoComplete="tel" pattern="[0-9+ ]{9,15}" placeholder="Mobile number" className={field} />
             <label className="flex items-center gap-3"><input type="checkbox" className="w-5 h-5 accent-black" />Email me with news and offers</label>
 
             <h2 className="text-2xl font-bold pt-6">Delivery address</h2>
             <input disabled value="Sri Lanka" aria-label="Country" className={field + ' text-neutral-500'} />
             <div className="grid grid-cols-2 gap-3">
-              <input required autoComplete="given-name" placeholder="First name" className={field} />
-              <input required autoComplete="family-name" placeholder="Last name" className={field} />
+              <input name="firstName" required autoComplete="given-name" placeholder="First name" className={field} />
+              <input name="lastName" required autoComplete="family-name" placeholder="Last name" className={field} />
             </div>
-            <input required autoComplete="street-address" placeholder="Address" className={field} />
-            <input placeholder="Apartment, suite, etc. (optional)" className={field} />
-            <input required autoComplete="address-level2" placeholder="City" className={field} />
-            <select required defaultValue="" aria-label="District" className={field}>
+            <input name="address" required autoComplete="street-address" placeholder="Address" className={field} />
+            <input name="apartment" placeholder="Apartment, suite, etc. (optional)" className={field} />
+            <input name="city" required autoComplete="address-level2" placeholder="City" className={field} />
+            <select name="district" required defaultValue="" aria-label="District" className={field}>
               <option value="" disabled>District</option>
               {DISTRICTS.map(d => <option key={d}>{d}</option>)}
             </select>
-            <input autoComplete="postal-code" placeholder="Postal code (optional)" className={field} />
+            <input name="postalCode" autoComplete="postal-code" placeholder="Postal code (optional)" className={field} />
 
             <h2 className="text-2xl font-bold pt-6">Payment</h2>
             <p className="text-neutral-500">Choose how you want to pay.</p>
@@ -102,8 +134,8 @@ export default function Checkout() {
               ))}
             </div>
 
-            <button className="w-full h-14 mt-4 bg-black text-white rounded-xl font-bold text-lg">{method === 'card' ? 'Pay now' : 'Place order'}</button>
-            {placed && <p role="status" className="text-amber-700">Demo only: no order was sent and no payment was taken. This will work after the backend and PayHere are connected.</p>}
+            <button disabled={busy} className="w-full h-14 mt-4 bg-black text-white rounded-xl font-bold text-lg disabled:opacity-50">{busy ? 'Sending…' : 'Place order'}</button>
+            {error && <p role="alert" className="text-red-600">{error}</p>}
             <p className="text-sm underline pt-4">Terms and policies · {count} item(s)</p>
           </form>
         </>

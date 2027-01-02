@@ -18,11 +18,11 @@ const photos = name => {
 }
 
 const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
-// Sample products. Later these come from MongoDB.
+// Sample products, used only when the API is not running.
 // Products with the same group are colour options of each other.
-export const PRODUCTS = [
+export let PRODUCTS = [
   { id: 1, name: 'Essential Tee', category: 'Tees', price: 3990, color: 'Black', detail: '240 GSM', ...photos('tee'), sizes, isNew: true },
-  { id: 2, name: 'Signature Tee', category: 'Tees', group: 'tee', price: 3990, color: 'White', detail: '240 GSM', ...photos('whitetee'), sizes },
+  { id: 2, name: 'Signature Tee', category: 'Tees', price: 3990, color: 'White', detail: '240 GSM', ...photos('whitetee'), sizes },
   { id: 3, name: 'Core Hoodie', category: 'Hoodies', price: 8990, color: 'Black', detail: '420 GSM', ...photos('hoodie'), sizes },
   { id: 4, name: 'Cargo Pants', category: 'Pants', price: 7990, color: 'Black', detail: 'Ripstop', ...photos('cargo'), sizes },
   { id: 5, name: 'Zip Hoodie', category: 'Hoodies', group: 'ziphoodie', price: 9990, color: 'Black', detail: '420 GSM', ...photos('ziphoodieblack'), sizes },
@@ -32,3 +32,22 @@ export const PRODUCTS = [
 ]
 
 export const rs = n => 'LKR ' + Math.round(n).toLocaleString('en-LK')
+
+// Replaces the sample list with the products in the database.
+// If the API is not running, the sample list above stays.
+export async function loadProducts() {
+  try {
+    const res = await fetch('/api/products', { signal: AbortSignal.timeout(4000) })
+    if (!res.ok) return
+    const list = (await res.json()).flatMap(p => p.colours.map(c => {
+      const images = c.images.map(x => (x.startsWith('https://') ? x : find(x))).filter(Boolean)
+      return {
+        id: `${p._id}-${c.name}`,
+        group: p.colours.length > 1 ? p._id : undefined,
+        name: p.name, category: p.category, price: p.price, oldPrice: p.oldPrice, detail: p.detail,
+        color: c.name, sizes: Object.keys(c.stock || {}), image: images[0], images,
+      }
+    }))
+    if (list.length) PRODUCTS = list
+  } catch { /* keep the sample list */ }
+}

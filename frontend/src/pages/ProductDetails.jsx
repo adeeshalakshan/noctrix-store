@@ -9,7 +9,7 @@ const CARDS = ['Visa', 'Mastercard', 'Amex']
 
 export default function ProductDetails() {
   const { id } = useParams()
-  const product = PRODUCTS.find(p => p.id === Number(id))
+  const product = PRODUCTS.find(p => String(p.id) === id)
   return product ? <Detail key={id} p={product} /> : <p className="p-10 text-center">Product not found.</p>
 }
 

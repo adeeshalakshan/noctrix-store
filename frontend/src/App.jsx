@@ -12,17 +12,18 @@ import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
 import Profile from './pages/Profile'
 import Policy from './pages/Policy'
+import Admin from './pages/Admin'
 import { About, Collections, Contact } from './pages/Pages'
 
 export default function App() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
-  // The account page has its own small header, without the shop navbar and footer
-  const plain = pathname === '/profile'
+  // Account and admin pages have a small header, without the shop navbar and footer
+  const plain = pathname === '/profile' || pathname === '/admin'
   return (
     <>
       {plain ? (
-        <header className="max-w-xl mx-auto px-5 pt-8 flex items-center justify-between">
+        <header className="max-w-[1500px] mx-auto px-5 pt-8 flex items-center justify-between">
           <Link to="/" className="text-2xl font-bold uppercase">{BRAND}</Link>
           <FaRegCircleUser className="text-3xl text-neutral-500" aria-hidden="true" />
         </header>
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/policy/:page" element={<Policy />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
