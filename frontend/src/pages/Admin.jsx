@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CATEGORIES, rs, loadProducts } from '../data/store'
 import AdminOrders from '../components/AdminOrders'
+import AdminDashboard from '../components/AdminDashboard'
+import AdminInventory from '../components/AdminInventory'
 
 const FIELD = 'w-full border border-neutral-300 rounded-lg px-3 py-2'
 const BUTTON = 'rounded-lg bg-black text-white px-5 py-2 font-semibold'
@@ -13,7 +15,7 @@ export default function Admin() {
   const [products, setProducts] = useState(null) // null = not signed in
   const [form, setForm] = useState(null)         // null = showing the list
   const [message, setMessage] = useState('')
-  const [tab, setTab] = useState('products')
+  const [tab, setTab] = useState('dashboard')
 
   // Calls the API with the admin password
   const api = async (url, method = 'GET', body, password = key) => {
@@ -131,17 +133,19 @@ export default function Admin() {
   )
 
   const tabs = (
-    <div className="flex gap-6 mb-6 border-b border-neutral-200">
-      {['products', 'orders'].map(t => (
+    <div className="flex gap-5 mb-6 border-b border-neutral-200 overflow-x-auto">
+      {['dashboard', 'products', 'inventory', 'orders'].map(t => (
         <button key={t} onClick={() => { setTab(t); setMessage('') }} className={'pb-2 uppercase font-semibold border-b-2 ' + (tab === t ? 'border-black' : 'border-transparent text-neutral-500')}>{t}</button>
       ))}
     </div>
   )
 
-  if (tab === 'orders') return (
+  if (tab !== 'products') return (
     <div className="max-w-2xl mx-auto px-5 py-8">
       {tabs}
-      <AdminOrders api={api} onStockChange={refresh} />
+      {tab === 'dashboard' && <AdminDashboard api={api} />}
+      {tab === 'inventory' && <AdminInventory api={api} products={products} onStockChange={refresh} />}
+      {tab === 'orders' && <AdminOrders api={api} onStockChange={refresh} />}
     </div>
   )
 

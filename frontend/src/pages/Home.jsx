@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PRODUCTS, CATEGORIES, rs, BRAND } from '../data/store'
+import { PRODUCTS, CATEGORIES, rs, BRAND, soldOut } from '../data/store'
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6'
 import heroVideo from '../assets/hero.mp4'
 import journey from '../assets/journey.jpg'
@@ -52,6 +52,7 @@ function Arrival({ p }) {
           <img src={images[i]} alt={p.name} onTouchStart={e => (touchX.current = e.touches[0].clientX)} onTouchEnd={swipe}
             className="w-full aspect-[4/5] object-contain mix-blend-multiply touch-pan-y" />
         </Link>
+        {soldOut(p) && <span className="absolute top-2 left-2 bg-red-600 text-white text-xs font-bold uppercase px-2 py-1">Sold out</span>}
         {images.length > 1 && (
           <>
             <button onClick={() => move(-1)} aria-label="Previous photo" className={arrow + ' left-0'}><FaChevronLeft /></button>

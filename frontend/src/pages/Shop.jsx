@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { PRODUCTS, CATEGORIES, rs } from '../data/store'
+import { PRODUCTS, CATEGORIES, rs, soldOut } from '../data/store'
 import { useStore } from '../context/Store'
 
 export default function Shop({ wishlistOnly }) {
@@ -39,7 +39,10 @@ export default function Shop({ wishlistOnly }) {
         <div className="grid grid-cols-2 lg:grid-cols-4 mt-6 gap-y-10">
           {list.map(p => (
             <Link key={p.id} to={'/product/' + p.id} className="group block">
-              <div className="overflow-hidden"><img src={p.image} alt={p.name} className="w-full aspect-[3/4] object-contain mix-blend-multiply group-hover:scale-105 transition duration-500" /></div>
+              <div className="relative overflow-hidden">
+                <img src={p.image} alt={p.name} className="w-full aspect-[3/4] object-contain mix-blend-multiply group-hover:scale-105 transition duration-500" />
+                {soldOut(p) && <span className="absolute top-2 left-2 bg-red-600 text-white text-xs font-bold uppercase px-2 py-1">Sold out</span>}
+              </div>
               <div className="px-4 md:px-8 py-3 uppercase">
                 <h2 className="font-bold">{p.name}</h2>
                 <p>

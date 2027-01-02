@@ -33,6 +33,10 @@ export let PRODUCTS = [
 
 export const rs = n => 'LKR ' + Math.round(n).toLocaleString('en-LK')
 
+// The sample products have no stock numbers, so they always count as available
+export const stockOf = (p, size) => (p.stock ? p.stock[size] ?? 0 : Infinity)
+export const soldOut = p => !p.sizes.some(s => stockOf(p, s) > 0)
+
 // Replaces the sample list with the products in the database.
 // If the API is not running, the sample list above stays.
 export async function loadProducts() {
@@ -45,7 +49,7 @@ export async function loadProducts() {
         id: `${p._id}-${c.name}`,
         group: p.colours.length > 1 ? p._id : undefined,
         name: p.name, category: p.category, price: p.price, oldPrice: p.oldPrice, detail: p.detail,
-        color: c.name, sizes: Object.keys(c.stock || {}), image: images[0], images,
+        color: c.name, sizes: Object.keys(c.stock || {}), stock: c.stock || {}, image: images[0], images,
       }
     }))
     if (list.length) PRODUCTS = list

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { PRODUCTS, rs, FREE_SHIPPING_OVER, RETURN_DAYS } from '../data/store'
+import { PRODUCTS, rs, FREE_SHIPPING_OVER, RETURN_DAYS, stockOf, soldOut } from '../data/store'
 import { useStore } from '../context/Store'
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6'
 import { PaymentIcon } from 'react-svg-credit-card-payment-icons'
@@ -17,7 +17,7 @@ function Detail({ p }) {
   const { add } = useStore()
   const images = p.images || [p.image]
   const [i, setI] = useState(0)
-  const [size, setSize] = useState(p.sizes[0])
+  const [size, setSize] = useState(p.sizes.find(s => stockOf(p, s) > 0) || p.sizes[0])
   const [qty, setQty] = useState(1)
   const [sticky, setSticky] = useState(false)
   const [ratios, setRatios] = useState({}) // width / height of each photo, for the phone slider
@@ -29,6 +29,8 @@ function Detail({ p }) {
     const distance = e.changedTouches[0].clientX - touchX.current
     if (images.length > 1 && Math.abs(distance) > 50) move(distance < 0 ? 1 : -1)
   }
+  const left = stockOf(p, size) // pieces left in the selected size
+  const pickSize = s => { setSize(s); setQty(1) }
   const addToCart = () => { for (let n = 0; n < qty; n++) add(p.id, size) }
   const related = PRODUCTS.filter(x => x.id !== p.id)
     .sort((a, b) => (b.category === p.category) - (a.category === p.category)).slice(0, 6)
@@ -53,7 +55,7 @@ function Detail({ p }) {
       <section className="flex flex-col lg:grid lg:grid-cols-[1fr_1.3fr_1fr] 2xl:grid-cols-[1fr_1.8fr_1fr] lg:items-start lg:gap-x-8 lg:px-8 2xl:px-14 text-center">
         <div className="lg:col-start-2 lg:row-start-1">
           <div className="lg:hidden">
-              <div className="overflow-hidden transition-[height] duration-300 touch-pan-y" style={{ height: `min(calc(100vw / ${ratios[i] || 0.8}), 50vh)` }}
+            <div className="overflow-hidden transition-[height] duration-300 touch-pan-y" style={{ height: `min(calc(100vw / ${ratios[i] || 0.8}), 50vh)` }}
               onTouchStart={e => (touchX.current = e.touches[0].clientX)} onTouchEnd={swipe}>
               <div className="flex h-full transition-transform duration-300" style={{ transform: `translateX(-${i * 100}%)` }}>
                 {images.map((src, n) => (
@@ -114,15 +116,15 @@ function Detail({ p }) {
             </div>
           </div>
           <div className="flex flex-wrap justify-center gap-2 mt-6">
-            {p.sizes.map(s => <button key={s} onClick={() => setSize(s)} className={'min-w-10 h-10 px-2 border text-lg font-bold ' + (s === size ? 'border-black bg-black text-white' : 'border-transparent hover:border-black')}>{s}</button>)}
+            {p.sizes.map(s => <button key={s} onClick={() => pickSize(s)} disabled={!stockOf(p, s)} className={'min-w-10 h-10 px-2 border text-lg font-bold disabled:text-neutral-300 disabled:line-through disabled:bg-transparent disabled:border-transparent ' + (s === size ? 'border-black bg-black text-white' : 'border-transparent hover:border-black')}>{s}</button>)}
           </div>
           <div ref={button} className="flex lg:flex-col 2xl:flex-row gap-3 mt-5">
             <div className="flex items-center justify-center h-14 shrink-0 border border-black">
               <button onClick={() => setQty(qty - 1)} disabled={qty === 1} aria-label="Less" className="px-4 h-full disabled:text-neutral-300">−</button>
               <span className="w-6">{qty}</span>
-              <button onClick={() => setQty(qty + 1)} aria-label="More" className="px-4 h-full">+</button>
+              <button onClick={() => setQty(qty + 1)} disabled={qty >= left} aria-label="More" className="px-4 h-full disabled:text-neutral-300">+</button>
             </div>
-            <button onClick={addToCart} className="flex-1 lg:flex-none 2xl:flex-1 h-14 bg-black text-white font-bold uppercase px-2">Add to cart — {rs(p.price * qty)}</button>
+            <button onClick={addToCart} disabled={!left} className="flex-1 lg:flex-none 2xl:flex-1 h-14 bg-black text-white font-bold uppercase px-2 disabled:bg-neutral-400">{left ? `Add to cart — ${rs(p.price * qty)}` : 'Sold out'}</button>
           </div>
           <div className="flex justify-center gap-4 mt-7 text-4xl">
             {CARDS.map(type => <PaymentIcon key={type} type={type} format="flatRounded" width={48} />)}
@@ -144,10 +146,10 @@ function Detail({ p }) {
             <p className="font-bold">{p.name}</p>
             <p>{rs(p.price)}</p>
           </div>
-          <select value={size} onChange={e => setSize(e.target.value)} aria-label="Size" className="h-12 border border-black bg-white px-3 font-bold">
-            {p.sizes.map(s => <option key={s} value={s}>{s}</option>)}
+          <select value={size} onChange={e => pickSize(e.target.value)} aria-label="Size" className="h-12 border border-black bg-white px-3 font-bold">
+            {p.sizes.map(s => <option key={s} value={s} disabled={!stockOf(p, s)}>{s}</option>)}
           </select>
-          <button onClick={addToCart} className="flex-1 md:flex-none md:px-16 h-12 bg-black text-white font-bold uppercase">Add to cart</button>
+          <button onClick={addToCart} disabled={!left} className="flex-1 md:flex-none md:px-16 h-12 bg-black text-white font-bold uppercase disabled:bg-neutral-400">{left ? 'Add to cart' : 'Sold out'}</button>
         </div>
       )}
     </>
@@ -166,6 +168,7 @@ function RelatedCard({ p }) {
         <Link to={'/product/' + p.id}>
           <img src={images[i]} alt={p.name} className="w-full aspect-[4/5] object-contain mix-blend-multiply" />
         </Link>
+        {soldOut(p) && <span className="absolute top-2 left-2 bg-red-600 text-white text-xs font-bold uppercase px-2 py-1">Sold out</span>}
         {images.length > 1 && (
           <>
             <button onClick={() => move(-1)} aria-label="Previous photo" className={arrow + ' left-0'}><FaChevronLeft /></button>

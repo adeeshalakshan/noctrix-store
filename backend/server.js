@@ -43,6 +43,17 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
   product.set(fields(req.body))
   res.json(await product.save())
 })
+// Changes the stock of one size, used by the inventory page
+app.patch('/api/products/:id/stock', requireAdmin, async (req, res) => {
+  const { colour, size, stock } = req.body || {}
+  if (!Number.isInteger(stock) || stock < 0) return res.status(400).json({ message: 'Stock must be 0 or more' })
+  const product = await Product.findById(req.params.id)
+  const found = product?.colours.find(c => c.name === colour)
+  if (!found || !found.stock.has(String(size))) return notFound(res)
+  found.stock.set(String(size), stock)
+  await product.save()
+  res.json({ ok: true })
+})
 app.delete('/api/products/:id', requireAdmin, async (req, res) => {
   if (!await Product.findByIdAndDelete(req.params.id)) return notFound(res)
   res.json({ ok: true })
